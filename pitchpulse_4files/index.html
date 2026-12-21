@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PitchPulse — Pemantau & Analisis Sepak Bola Real-Time</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3v4l4 3-1.5 5h-5L8 10l4-3" />
+          </svg>
+        </div>
+        <div>
+          <h1>PitchPulse Monitor</h1>
+          <p class="brand-sub">Top 5 Liga • UCL • UEL • WCL • Liga 1 Indonesia</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="liveStatusBadge" class="status-pill status-connecting">
+          <span class="pulse-dot"></span> Menghubungkan...
+        </span>
+        <span id="clockWib" class="clock-pill">--:--:-- WIB</span>
+        <button id="downloadAssetsBtn" class="btn btn-ghost btn-sm" type="button" title="Simpan PNG/SVG logo ke folder assets/">
+          Unduh Aset
+        </button>
+        <button id="syncBtn" class="btn btn-primary btn-sm" type="button">
+          Sync Live
+        </button>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="league-strip">
+      <div class="container league-nav" id="leagueNav" role="tablist" aria-label="Pilih kompetisi"></div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <!-- Ringkasan Cepat -->
+    <section class="kpi-grid" aria-label="Statistik ringkas">
+      <div class="kpi-card">
+        <span class="kpi-label">Kompetisi Aktif</span>
+        <strong id="kpiLeagues" class="kpi-val">9</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pertandingan Live</span>
+        <strong id="kpiLive" class="kpi-val text-live">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Klub Termuat</span>
+        <strong id="kpiClubs" class="kpi-val">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Sumber Data</span>
+        <strong id="kpiSource" class="kpi-val kpi-val-sm">Inisialisasi</strong>
+      </div>
+    </section>
+
+    <!-- Tab Navigasi & Filter -->
+    <section class="toolbar">
+      <div class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="matches" type="button">Live &amp; Jadwal</button>
+        <button class="nav-tab" data-tab="standings" type="button">Klasemen</button>
+        <button class="nav-tab" data-tab="clubs" type="button">Klub &amp; Skuad</button>
+        <button class="nav-tab" data-tab="predict" type="button">Prediksi Poisson</button>
+      </div>
+
+      <div class="filter-controls">
+        <input id="globalSearch" class="input" type="search" placeholder="Cari klub, stadion, atau pemain..." />
+        <select id="matchStatusFilter" class="select" aria-label="Filter status pertandingan">
+          <option value="all">Semua Status</option>
+          <option value="LIVE">LIVE</option>
+          <option value="NOT_STARTED">Akan Datang</option>
+          <option value="DONE">Selesai</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- View 1: Live & Jadwal -->
+    <section id="view-matches" class="tab-view active">
+      <div id="matchesBanner" class="info-banner" hidden></div>
+      <div id="matchesGrid" class="match-grid"></div>
+    </section>
+
+    <!-- View 2: Klasemen -->
+    <section id="view-standings" class="tab-view" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="standingsMeta">Klasemen Kompetisi</h2>
+          <div id="standingsLegend" class="legend">
+            <span class="lg-chip lg-ucl">UCL</span>
+            <span class="lg-chip lg-uel">UEL</span>
+            <span class="lg-chip lg-uecl">UECL / Play-off</span>
+            <span class="lg-chip lg-rel">Degradasi</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="sort-th" data-sort="pos">#</th>
+                <th>Klub</th>
+                <th class="sort-th num" data-sort="played">M</th>
+                <th class="sort-th num" data-sort="w">Mn</th>
+                <th class="sort-th num" data-sort="d">S</th>
+                <th class="sort-th num" data-sort="l">K</th>
+                <th class="sort-th num" data-sort="gf">GM</th>
+                <th class="sort-th num" data-sort="ga">GK</th>
+                <th class="sort-th num" data-sort="gd">SG</th>
+                <th class="sort-th num" data-sort="pts">Poin</th>
+              </tr>
+            </thead>
+            <tbody id="standingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 3: Klub & Skuad -->
+    <section id="view-clubs" class="tab-view" hidden>
+      <div class="section-meta">
+        <span id="clubsCountLabel">Memuat daftar klub...</span>
+      </div>
+      <div id="clubsGrid" class="clubs-grid"></div>
+    </section>
+
+    <!-- View 4: Prediksi Poisson -->
+    <section id="view-predict" class="tab-view" hidden>
+      <div class="panel predict-panel">
+        <h2>Kalkulator Probabilitas Pertandingan (Poisson)</h2>
+        <p class="muted">Menghitung ekspektasi gol (xG estimasi), peluang 1X2, Over/Under 2.5, BTTS, dan heatmap skor dari rata-rata gol serangan/pertahanan klasemen aktif.</p>
+        <div class="predict-form">
+          <div class="field">
+            <label for="predHomeSelect">Tim Kandang</label>
+            <select id="predHomeSelect" class="select"></select>
+          </div>
+          <span class="vs-badge">VS</span>
+          <div class="field">
+            <label for="predAwaySelect">Tim Tandang</label>
+            <select id="predAwaySelect" class="select"></select>
+          </div>
+          <button id="predRunBtn" class="btn btn-primary" type="button">Analisis Peluang</button>
+        </div>
+        <div id="predResult" class="pred-result"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-over Club Detail Drawer -->
+  <div id="clubDrawerBackdrop" class="drawer-backdrop" hidden>
+    <aside id="clubDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerClubName">
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <img id="drawerBadge" class="drawer-badge" src="" alt="" />
+          <div>
+            <h2 id="drawerClubName">Nama Klub</h2>
+            <p id="drawerClubMeta" class="muted"></p>
+          </div>
+        </div>
+        <button id="drawerCloseBtn" class="icon-btn" type="button" aria-label="Tutup profil klub">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
