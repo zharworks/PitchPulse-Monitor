@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PitchPulse — Pemantau & Analisis Sepak Bola Real-Time</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="description" content="PitchPulse Monitor — Pemantau skor, klasemen, skuad, dan prediksi Poisson sepak bola berbasis Pyodide langsung di browser." />
+  <meta name="theme-color" content="#090e14" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2310b981' stroke-width='2.5'/%3E%3Cpath d='M16 7v4l4 3-1.5 5h-5L12 14l4-3' fill='none' stroke='%2310b981' stroke-width='2'/%3E%3C/svg%3E" />
+  <title>PitchPulse (Pyodide) — Pemantau &amp; Analisis Sepak Bola</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <header class="topbar">
@@ -18,19 +21,19 @@
         </div>
         <div>
           <h1>PitchPulse Monitor</h1>
-          <p class="brand-sub">Top 5 Liga • UCL • UEL • WCL • Liga 1 Indonesia</p>
+          <p class="brand-sub">Pyodide v0.26.4 (Python di Browser) • Top 5 • UCL • UEL • WCL • Liga 1</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <span id="liveStatusBadge" class="status-pill status-connecting">
-          <span class="pulse-dot"></span> Menghubungkan...
+        <span id="liveStatusBadge" class="status-pill status-loading">
+          <span class="pulse-dot"></span> Memuat Python...
         </span>
         <span id="clockWib" class="clock-pill">--:--:-- WIB</span>
-        <button id="downloadAssetsBtn" class="btn btn-ghost btn-sm" type="button" title="Simpan PNG/SVG logo ke folder assets/">
-          Unduh Aset
+        <button id="exportJsonBtn" class="btn btn-ghost btn-sm" type="button" disabled>
+          Ekspor JSON
         </button>
-        <button id="syncBtn" class="btn btn-primary btn-sm" type="button">
+        <button id="syncBtn" class="btn btn-primary btn-sm" type="button" disabled>
           Sync Live
         </button>
         <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema">
@@ -48,7 +51,11 @@
   </header>
 
   <main class="container main">
-    <!-- Ringkasan Cepat -->
+    <div id="pyBanner" class="py-banner" role="status" aria-live="polite">
+      <span id="pyBannerText">Sedang mengunduh runtime Python (Pyodide ±10 MB) dan memuat <code>pitchpulse_engine.py</code>...</span>
+      <button id="pyRetryBtn" class="btn btn-sm btn-ghost" type="button" hidden>Coba Lagi</button>
+    </div>
+
     <section class="kpi-grid" aria-label="Statistik ringkas">
       <div class="kpi-card">
         <span class="kpi-label">Kompetisi Aktif</span>
@@ -68,17 +75,16 @@
       </div>
     </section>
 
-    <!-- Tab Navigasi & Filter -->
     <section class="toolbar">
-      <div class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-tab="matches" type="button">Live &amp; Jadwal</button>
-        <button class="nav-tab" data-tab="standings" type="button">Klasemen</button>
-        <button class="nav-tab" data-tab="clubs" type="button">Klub &amp; Skuad</button>
-        <button class="nav-tab" data-tab="predict" type="button">Prediksi Poisson</button>
+      <div class="nav-tabs" role="tablist" aria-label="Navigasi tampilan">
+        <button class="nav-tab active" data-tab="matches" type="button" role="tab" aria-selected="true">Live &amp; Jadwal</button>
+        <button class="nav-tab" data-tab="standings" type="button" role="tab" aria-selected="false">Klasemen</button>
+        <button class="nav-tab" data-tab="clubs" type="button" role="tab" aria-selected="false">Klub &amp; Skuad</button>
+        <button class="nav-tab" data-tab="predict" type="button" role="tab" aria-selected="false">Prediksi Poisson</button>
       </div>
 
       <div class="filter-controls">
-        <input id="globalSearch" class="input" type="search" placeholder="Cari klub, stadion, atau pemain..." />
+        <input id="globalSearch" class="input" type="search" placeholder="Cari klub, stadion, atau liga..." aria-label="Pencarian" />
         <select id="matchStatusFilter" class="select" aria-label="Filter status pertandingan">
           <option value="all">Semua Status</option>
           <option value="LIVE">LIVE</option>
@@ -88,14 +94,12 @@
       </div>
     </section>
 
-    <!-- View 1: Live & Jadwal -->
-    <section id="view-matches" class="tab-view active">
+    <section id="view-matches" class="tab-view active" role="tabpanel">
       <div id="matchesBanner" class="info-banner" hidden></div>
       <div id="matchesGrid" class="match-grid"></div>
     </section>
 
-    <!-- View 2: Klasemen -->
-    <section id="view-standings" class="tab-view" hidden>
+    <section id="view-standings" class="tab-view" role="tabpanel" hidden>
       <div class="panel">
         <div class="panel-head">
           <h2 id="standingsMeta">Klasemen Kompetisi</h2>
@@ -110,16 +114,16 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th class="sort-th" data-sort="pos">#</th>
-                <th>Klub</th>
-                <th class="sort-th num" data-sort="played">M</th>
-                <th class="sort-th num" data-sort="w">Mn</th>
-                <th class="sort-th num" data-sort="d">S</th>
-                <th class="sort-th num" data-sort="l">K</th>
-                <th class="sort-th num" data-sort="gf">GM</th>
-                <th class="sort-th num" data-sort="ga">GK</th>
-                <th class="sort-th num" data-sort="gd">SG</th>
-                <th class="sort-th num" data-sort="pts">Poin</th>
+                <th class="sort-th sort-active" data-sort="pos" data-dir="asc" aria-sort="ascending">#</th>
+                <th class="sort-th" data-sort="club" aria-sort="none">Klub</th>
+                <th class="sort-th num" data-sort="played" aria-sort="none">M</th>
+                <th class="sort-th num" data-sort="w" aria-sort="none">Mn</th>
+                <th class="sort-th num" data-sort="d" aria-sort="none">S</th>
+                <th class="sort-th num" data-sort="l" aria-sort="none">K</th>
+                <th class="sort-th num" data-sort="gf" aria-sort="none">GM</th>
+                <th class="sort-th num" data-sort="ga" aria-sort="none">GK</th>
+                <th class="sort-th num" data-sort="gd" aria-sort="none">SG</th>
+                <th class="sort-th num" data-sort="pts" aria-sort="none">Poin</th>
               </tr>
             </thead>
             <tbody id="standingsBody"></tbody>
@@ -128,19 +132,17 @@
       </div>
     </section>
 
-    <!-- View 3: Klub & Skuad -->
-    <section id="view-clubs" class="tab-view" hidden>
+    <section id="view-clubs" class="tab-view" role="tabpanel" hidden>
       <div class="section-meta">
-        <span id="clubsCountLabel">Memuat daftar klub...</span>
+        <span id="clubsCountLabel">Menunggu Pyodide siap...</span>
       </div>
       <div id="clubsGrid" class="clubs-grid"></div>
     </section>
 
-    <!-- View 4: Prediksi Poisson -->
-    <section id="view-predict" class="tab-view" hidden>
+    <section id="view-predict" class="tab-view" role="tabpanel" hidden>
       <div class="panel predict-panel">
-        <h2>Kalkulator Probabilitas Pertandingan (Poisson)</h2>
-        <p class="muted">Menghitung ekspektasi gol (xG estimasi), peluang 1X2, Over/Under 2.5, BTTS, dan heatmap skor dari rata-rata gol serangan/pertahanan klasemen aktif.</p>
+        <h2>Kalkulator Probabilitas Pertandingan (Poisson via Python/Pyodide)</h2>
+        <p class="muted">Dihitung langsung oleh fungsi <code>py_predict_poisson()</code> di dalam <code>pitchpulse_engine.py</code> tanpa server backend.</p>
         <div class="predict-form">
           <div class="field">
             <label for="predHomeSelect">Tim Kandang</label>
@@ -151,19 +153,18 @@
             <label for="predAwaySelect">Tim Tandang</label>
             <select id="predAwaySelect" class="select"></select>
           </div>
-          <button id="predRunBtn" class="btn btn-primary" type="button">Analisis Peluang</button>
+          <button id="predRunBtn" class="btn btn-primary" type="button" disabled>Analisis Peluang</button>
         </div>
         <div id="predResult" class="pred-result"></div>
       </div>
     </section>
   </main>
 
-  <!-- Slide-over Club Detail Drawer -->
   <div id="clubDrawerBackdrop" class="drawer-backdrop" hidden>
     <aside id="clubDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerClubName">
       <div class="drawer-head">
         <div class="drawer-title-wrap">
-          <img id="drawerBadge" class="drawer-badge" src="" alt="" />
+          <img id="drawerBadge" class="drawer-badge" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" alt="" />
           <div>
             <h2 id="drawerClubName">Nama Klub</h2>
             <p id="drawerClubMeta" class="muted"></p>
@@ -182,6 +183,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
