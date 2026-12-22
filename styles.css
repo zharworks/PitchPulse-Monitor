@@ -464,3 +464,96 @@ html, body {
   .filter-controls { justify-content: stretch; }
   .filter-controls .input { max-width: none; }
 }
+
+/* Pyodide Status & Banner Additions */
+.status-loading {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+.py-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 0.95rem;
+  border-radius: 11px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+  color: #bae6fd;
+  font-size: 0.82rem;
+}
+.py-banner code {
+  background: rgba(15, 23, 42, 0.45);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-size: 0.78rem;
+}
+.py-banner.error {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fecaca;
+}
+.drawer-body h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.92rem;
+}
+.pred-result h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+[data-theme="light"] .py-banner { color: #0c4a6e; }
+[data-theme="light"] .py-banner code { background: rgba(12, 74, 110, 0.1); }
+[data-theme="light"] .py-banner.error { color: #7f1d1d; }
+
+/* v2 Polish: Indikator Sort, Light-Theme Kontras & Prediksi Note */
+.data-table th.sort-th.sort-active {
+  color: var(--accent);
+}
+.data-table th.sort-th.sort-active[data-dir="asc"]::after {
+  content: " \25B2";
+  font-size: 0.62rem;
+}
+.data-table th.sort-th.sort-active[data-dir="desc"]::after {
+  content: " \25BC";
+  font-size: 0.62rem;
+}
+.prob-h, .prob-d, .prob-a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: 0.35rem;
+  min-width: 0;
+}
+.pred-note {
+  margin: 0;
+  padding: 0.55rem 0.78rem;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+  font-size: 0.78rem;
+}
+.top-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.score-chip {
+  padding: 0.28rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+[data-theme="light"] .status-live { color: #047857; }
+[data-theme="light"] .status-seed { color: #b45309; }
+[data-theme="light"] .status-loading { color: #0369a1; }
+[data-theme="light"] .match-status.LIVE { color: #b91c1c; }
+[data-theme="light"] .info-banner,
+[data-theme="light"] .pred-note {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.16);
+}
